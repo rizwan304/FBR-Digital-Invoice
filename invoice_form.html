@@ -1,0 +1,386 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Advanced Invoice Entry with Dropdown</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        form {
+            background: #fff;
+            max-width: 950px;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        .section {
+            margin-bottom: 20px;
+        }
+
+            .section h3 {
+                margin-bottom: 10px;
+                border-bottom: 1px solid #ccc;
+                padding-bottom: 5px;
+            }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input[type=text], input[type=number], input[type=date], select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 4px;
+            box-sizing: border-box;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            cursor: pointer;
+            border-radius: 4px;
+            font-size: 16px;
+            margin-top: 20px;
+        }
+
+            button:hover {
+                background-color: #0069d9;
+            }
+
+        #response {
+            white-space: pre-wrap;
+            background: #e9ecef;
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+
+        #loading {
+            display: none;
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .item {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-top: 10px;
+            position: relative;
+            border-radius: 6px;
+        }
+
+        .remove-item {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+            .remove-item:hover {
+                background: #c82333;
+            }
+    </style>
+</head>
+<body>
+
+    <h2>Advanced Invoice Data Entry</h2>
+
+    <form id="invoiceForm">
+        <!-- API Token -->
+        <div class="section">
+            <h3>API Configuration</h3>
+            <label>
+                API Token:
+                <input type="text" id="apiToken" value="dcefa519-cbce-34c2-ba06-57e7fb83760a" required />
+            </label>
+        </div>
+
+        <!-- Invoice Info -->
+
+        <div class="section">
+            <h3>Invoice Details</h3>
+            <label>
+                Invoice Type:
+                <select id="invoiceType" required>
+                    <option value="">Select Type</option>
+                    <option value="Sales">Sales</option>
+                    <option value="Purchase">Purchase</option>
+                    <option value="Return">Return</option>
+                    <!-- Add more types as needed -->
+                </select>
+            </label>
+            <label>
+                Invoice Date:
+                <input type="date" id="invoiceDate" />
+            </label>
+            <label>
+                Seller NTN/NIC:
+                <input type="text" id="sellerNTNCNIC" />
+            </label>
+            <label>
+                Seller Business Name:
+                <input type="text" id="sellerBusinessName" />
+            </label>
+            <label>
+                Seller Province:
+                <input type="text" id="sellerProvince" />
+            </label>
+            <label>
+                Seller Address:
+                <input type="text" id="sellerAddress" />
+            </label>
+            <label>
+                Buyer NTN/NIC:
+                <input type="text" id="buyerNTNCNIC" />
+            </label>
+            <label>
+                Buyer Business Name:
+                <input type="text" id="buyerBusinessName" />
+            </label>
+            <label>
+                Buyer Province:
+                <input type="text" id="buyerProvince" />
+            </label>
+            <label>
+                Buyer Address:
+                <input type="text" id="buyerAddress" />
+            </label>
+            <label>
+                Buyer Registration Type:
+                <input type="text" id="buyerRegistrationType" />
+            </label>
+            <label>
+                Invoice Reference No:
+                <input type="text" id="invoiceRefNo" />
+            </label>
+            <label>
+                Scenario ID:
+                <input type="text" id="scenarioId" />
+            </label>
+            <label>
+                FBR Invoice Number:
+                <input type="text" id="fbrInvoiceNumber" />
+            </label>
+        </div>
+
+        <!-- Items -->
+        <div class="section">
+            <h3>Items</h3>
+            <div id="itemsContainer"></div>
+            <button type="button" onclick="addItem()">Add Item</button>
+        </div>
+
+        <!-- Submit -->
+        <button type="button" onclick="submitData()">Send Data</button>
+        <div id="loading">Sending data, please wait...</div>
+    </form>
+
+    <div id="response"></div>
+
+    <script>
+        const itemsContainer = document.getElementById('itemsContainer');
+
+        // Function to add an item
+        function addItem() {
+            const itemCount = document.querySelectorAll('.item').length;
+            const div = document.createElement('div');
+            div.className = 'item';
+            div.innerHTML = `
+          <button class="remove-item" onclick="removeItem(this)">Remove</button>
+          <h4>Item ${itemCount + 1}</h4>
+          <label>HS Code:
+            <input type="text" class="hsCode" required />
+          </label>
+          <label>Product Description:
+            <input type="text" class="productDescription" required />
+          </label>
+          <label>Rate:
+            <input type="text" class="rate" required />
+          </label>
+          <label>UoM:
+            <input type="text" class="uom" required />
+          </label>
+          <label>Quantity:
+            <input type="number" class="quantity" min="1" required />
+          </label>
+          <label>Total Values:
+            <input type="number" step="0.01" class="totalValues" required />
+          </label>
+          <label>Value Sales Excluding ST:
+            <input type="number" step="0.01" class="valueSalesExcludingST" required />
+          </label>
+          <label>Fixed Notified Value or Retail Price:
+            <input type="number" step="0.01" class="fixedNotifiedValueOrRetailPrice" required />
+          </label>
+          <label>Sales Tax Applicable:
+            <input type="number" step="0.01" class="salesTaxApplicable" required />
+          </label>
+          <label>Sales Tax Withheld at Source:
+            <input type="number" step="0.01" class="salesTaxWithheldAtSource" required />
+          </label>
+          <label>Extra Tax:
+            <input type="text" class="extraTax" />
+          </label>
+          <label>Further Tax:
+            <input type="number" step="0.01" class="furtherTax" />
+          </label>
+          <label>SRO Schedule No:
+            <input type="text" class="sroScheduleNo" />
+          </label>
+          <label>Fed Payable:
+            <input type="number" step="0.01" class="fedPayable" />
+          </label>
+          <label>Discount:
+            <input type="number" step="0.01" class="discount" />
+          </label>
+          <label>Sale Type:
+            <input type="text" class="saleType" />
+          </label>
+          <label>SRO Item Serial No:
+            <input type="text" class="sroItemSerialNo" />
+          </label>
+        `;
+            itemsContainer.appendChild(div);
+        }
+
+        // Remove item
+        function removeItem(btn) {
+            btn.parentElement.remove();
+        }
+
+        // Initialize first item
+        addItem();
+
+        // Validate form before submitting
+        function validateForm() {
+            const token = document.getElementById('apiToken').value.trim();
+            if (!token) {
+                alert('Please enter your API token.');
+                return false;
+            }
+            const requiredMain = ['invoiceType', 'invoiceRefNo', 'scenarioId'];
+            for (const id of requiredMain) {
+                if (!document.getElementById(id).value.trim()) {
+                    alert(`Please fill in ${id}`);
+                    return false;
+                }
+            }
+            const items = document.querySelectorAll('.item');
+            if (items.length === 0) {
+                alert('Please add at least one item.');
+                return false;
+            }
+            for (const itemDiv of items) {
+                const inputs = itemDiv.querySelectorAll('input');
+                for (const input of inputs) {
+                    if (input.required && !input.value.trim()) {
+                        alert('Please fill all required item fields.');
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        // Submit data function
+        async function submitData() {
+            if (!validateForm()) return;
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('response').textContent = '';
+
+            const apiToken = document.getElementById('apiToken').value.trim();
+
+            // Collect invoice info
+            const invoice = {
+                invoiceType: document.getElementById('invoiceType').value.trim(),
+                invoiceDate: document.getElementById('invoiceDate').value || new Date().toISOString().slice(0, 10),
+                sellerNTNCNIC: document.getElementById('sellerNTNCNIC').value.trim(),
+                sellerBusinessName: document.getElementById('sellerBusinessName').value.trim(),
+                sellerProvince: document.getElementById('sellerProvince').value.trim(),
+                sellerAddress: document.getElementById('sellerAddress').value.trim(),
+                buyerNTNCNIC: document.getElementById('buyerNTNCNIC').value.trim(),
+                buyerBusinessName: document.getElementById('buyerBusinessName').value.trim(),
+                buyerProvince: document.getElementById('buyerProvince').value.trim(),
+                buyerAddress: document.getElementById('buyerAddress').value.trim(),
+                buyerRegistrationType: document.getElementById('buyerRegistrationType').value.trim(),
+                invoiceRefNo: document.getElementById('invoiceRefNo').value.trim(),
+                scenarioId: document.getElementById('scenarioId').value.trim(),
+            };
+
+            // Collect items
+            const items = [];
+            document.querySelectorAll('.item').forEach(div => {
+                const item = {
+                    hsCode: div.querySelector('.hsCode').value.trim(),
+                    productDescription: div.querySelector('.productDescription').value.trim(),
+                    rate: div.querySelector('.rate').value.trim(),
+                    uoM: div.querySelector('.uom').value.trim(),
+                    quantity: parseInt(div.querySelector('.quantity').value),
+                    totalValues: parseFloat(div.querySelector('.totalValues').value),
+                    valueSalesExcludingST: parseFloat(div.querySelector('.valueSalesExcludingST').value),
+                    fixedNotifiedValueOrRetailPrice: parseFloat(div.querySelector('.fixedNotifiedValueOrRetailPrice').value),
+                    salesTaxApplicable: parseFloat(div.querySelector('.salesTaxApplicable').value),
+                    salesTaxWithheldAtSource: parseFloat(div.querySelector('.salesTaxWithheldAtSource').value),
+                    extraTax: div.querySelector('.extraTax').value.trim(),
+                    furtherTax: parseFloat(div.querySelector('.furtherTax').value),
+                    sroScheduleNo: div.querySelector('.sroScheduleNo').value.trim(),
+                    fedPayable: parseFloat(div.querySelector('.fedPayable').value),
+                    discount: parseFloat(div.querySelector('.discount').value),
+                    saleType: div.querySelector('.saleType').value.trim(),
+                    sroItemSerialNo: div.querySelector('.sroItemSerialNo').value.trim(),
+                };
+                items.push(item);
+            });
+
+            // Prepare payload
+            const payload = {
+                invoice,
+                fbrInvoiceNumber: document.getElementById('fbrInvoiceNumber').value.trim()
+            };
+
+            // Send API request
+            try {
+                const response = await fetch(
+                    "https://gw.fbr.gov.pk/di_data/v1/di/postinvoicedata_sb",
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + apiToken
+                        },
+                        body: JSON.stringify(payload)
+                    }
+                );
+                const resultText = await response.text();
+                document.getElementById('response').textContent = `Status: ${response.status}\nResponse:\n${resultText}`;
+            } catch (error) {
+                document.getElementById('response').textContent = `Error:\n${error}`;
+            }
+            document.getElementById('loading').style.display = 'none';
+        }
+    </script>
+
+</body>
+</html>
